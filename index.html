@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashMind – Smart Flashcard Learning App | Learn Smarter, Remember Longer</title>
+    <meta name="description"
+        content="FlashMind is a smart flashcard app using Spaced Repetition to help you memorize anything 3x faster. Create decks, scan text with OCR, study with quizzes, and track your progress. Free & offline.">
+    <meta name="keywords"
+        content="flashmind, flashcards, spaced repetition, study app, learning app, memorize, vocabulary, quiz, flashcard maker, OCR scan">
+    <meta property="og:title" content="FlashMind – Smart Flashcard Learning App">
+    <meta property="og:description"
+        content="Learn smarter with spaced repetition. Create flashcards, scan text, study with quizzes. Free & offline.">
+    <meta property="og:type" content="website">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6C5CE7;
+            --primary-light: #A29BFE;
+            --primary-dark: #5B4BCF;
+            --secondary: #00CEC9;
+            --secondary-light: #81ECEC;
+            --accent-warm: #FDCB6E;
+            --accent-success: #00B894;
+            --accent-error: #FF6B6B;
+            --bg-deep: #0B0B14;
+            --bg-dark: #0F0F1A;
+            --bg-surface: #151525;
+            --bg-card: rgba(18, 18, 36, 0.7);
+            --bg-card-hover: rgba(26, 26, 52, 0.85);
+            --text-primary: #F1F3F8;
+            --text-secondary: #8B93A7;
+            --text-muted: #5A6178;
+            --border: rgba(108, 92, 231, 0.12);
+            --border-hover: rgba(108, 92, 231, 0.35);
+            --glow: rgba(108, 92, 231, 0.3);
+            --glow-teal: rgba(0, 206, 201, 0.2);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ===================== BACKGROUND ===================== */
+        .bg-gradient {
+            position: fixed; inset: 0; z-index: 0;
+            background:
+                radial-gradient(ellipse 60% 45% at 25% -5%, rgba(108, 92, 231, 0.14) 0%, transparent 55%),
+                radial-gradient(ellipse 50% 40% at 80% 105%, rgba(0, 206, 201, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 30% 25% at 90% 15%, rgba(253, 203, 110, 0.05) 0%, transparent 50%),
+                var(--bg-deep);
+            pointer-events: none;
+        }
+
+        .mesh-grid {
+            position: fixed; inset: 0; z-index: 0;
+            background-image:
+                linear-gradient(rgba(108, 92, 231, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108, 92, 231, 0.02) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+        }
+
+        /* Floating orbs */
+        .orb { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; animation: orbFloat 22s ease-in-out infinite; }
+        .orb-1 { width: 450px; height: 450px; background: rgba(108, 92, 231, 0.07); top: -120px; left: -80px; }
+        .orb-2 { width: 380px; height: 380px; background: rgba(0, 206, 201, 0.06); bottom: -100px; right: -60px; animation-delay: -8s; }
+        .orb-3 { width: 200px; height: 200px; background: rgba(253, 203, 110, 0.05); top: 45%; left: 60%; animation-delay: -14s; }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(25px, -35px); }
+            66% { transform: translate(-15px, 25px); }
+        }
+
+        /* ===================== LAYOUT ===================== */
+        .wrapper { position: relative; z-index: 1; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+        /* ===================== NAV ===================== */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 16px 0;
+            background: rgba(11, 11, 20, 0.6);
+            backdrop-filter: blur(24px) saturate(1.5);
+            -webkit-backdrop-filter: blur(24px) saturate(1.5);
+            border-bottom: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled { padding: 10px 0; background: rgba(11, 11, 20, 0.88); }
+
+        .nav-inner { display: flex; align-items: center; justify-content: space-between; }
+
+        .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+
+        .logo-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 24px var(--glow);
+        }
+
+        .logo-text {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800; font-size: 1.25rem;
+            background: linear-gradient(135deg, #fff, var(--primary-light));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        .nav-links { display: flex; align-items: center; gap: 32px; list-style: none; }
+
+        .nav-links a {
+            color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.25s;
+        }
+
+        .nav-links a:hover { color: var(--text-primary); }
+
+        .nav-cta {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)) !important;
+            color: white !important; padding: 10px 24px; border-radius: 10px;
+            font-weight: 700 !important; box-shadow: 0 0 20px var(--glow); transition: all 0.3s !important;
+        }
+
+        .nav-cta:hover { transform: translateY(-2px) !important; box-shadow: 0 8px 32px rgba(108, 92, 231, 0.5) !important; }
+
+        .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; padding: 8px; }
+        .mobile-menu-btn span { display: block; width: 24px; height: 2px; background: var(--text-primary); margin: 6px 0; transition: all 0.3s; border-radius: 2px; }
+
+        /* ===================== HERO ===================== */
+        .hero {
+            min-height: 100vh; display: flex; align-items: center;
+            padding: 140px 0 100px;
+        }
+
+        .hero-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: rgba(108, 92, 231, 0.1); border: 1px solid rgba(108, 92, 231, 0.2);
+            padding: 8px 20px; border-radius: 100px; font-size: 0.82rem; font-weight: 600;
+            color: var(--primary-light); margin-bottom: 28px;
+            animation: fadeInDown 0.6s ease both; backdrop-filter: blur(10px);
+        }
+
+        .badge-dot { width: 7px; height: 7px; background: var(--secondary); border-radius: 50%; animation: pulse 2s infinite; box-shadow: 0 0 8px var(--glow-teal); }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.4); } }
+
+        .hero-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(2.8rem, 5.5vw, 4.2rem); font-weight: 900;
+            line-height: 1.08; margin-bottom: 24px;
+            animation: fadeInUp 0.7s ease 0.1s both; letter-spacing: -0.03em;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary-light) 0%, var(--secondary-light) 50%, var(--accent-warm) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem; color: var(--text-secondary); margin-bottom: 40px;
+            line-height: 1.8; animation: fadeInUp 0.7s ease 0.2s both;
+        }
+
+        .hero-actions { display: flex; gap: 16px; flex-wrap: wrap; animation: fadeInUp 0.7s ease 0.3s both; }
+
+        .btn-primary {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; padding: 16px 36px; border-radius: 14px;
+            font-size: 1rem; font-weight: 700; text-decoration: none;
+            box-shadow: 0 4px 24px var(--glow); transition: all 0.3s ease; border: none; cursor: pointer;
+        }
+
+        .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 40px rgba(108, 92, 231, 0.55); }
+
+        .btn-outline {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: transparent; color: var(--text-primary);
+            padding: 16px 36px; border-radius: 14px; font-size: 1rem; font-weight: 600;
+            text-decoration: none; border: 1px solid var(--border-hover);
+            transition: all 0.3s ease; cursor: pointer;
+        }
+
+        .btn-outline:hover { background: rgba(108, 92, 231, 0.08); border-color: var(--primary); transform: translateY(-2px); }
+
+        .hero-stats { display: flex; gap: 36px; margin-top: 48px; animation: fadeInUp 0.7s ease 0.4s both; }
+
+        .stat-item { border-left: 2px solid var(--primary); padding-left: 16px; }
+        .stat-value { font-size: 1.5rem; font-weight: 800; }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+
+        /* Hero Visual — Floating Cards */
+        .hero-visual {
+            display: flex; justify-content: center; align-items: center;
+            animation: fadeInRight 0.8s ease 0.2s both; position: relative;
+        }
+
+        .flashcard-demo { position: relative; width: 340px; height: 440px; perspective: 1000px; }
+
+        .flashcard {
+            position: absolute; width: 300px; border-radius: 24px;
+            padding: 36px 32px; transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .flashcard-1 {
+            background: linear-gradient(145deg, rgba(108, 92, 231, 0.2), rgba(108, 92, 231, 0.06));
+            border: 1px solid rgba(108, 92, 231, 0.25);
+            top: 0; left: 20px; z-index: 3;
+            animation: floatCard1 5s ease-in-out infinite;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.3), 0 0 40px rgba(108, 92, 231, 0.12);
+        }
+
+        .flashcard-2 {
+            background: linear-gradient(145deg, rgba(0, 206, 201, 0.15), rgba(0, 206, 201, 0.04));
+            border: 1px solid rgba(0, 206, 201, 0.2);
+            top: 40px; left: 50px; z-index: 2; opacity: 0.7;
+            animation: floatCard2 5s ease-in-out infinite;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .flashcard-3 {
+            background: linear-gradient(145deg, rgba(253, 203, 110, 0.1), rgba(253, 203, 110, 0.03));
+            border: 1px solid rgba(253, 203, 110, 0.15);
+            top: 75px; left: 75px; z-index: 1; opacity: 0.45;
+            animation: floatCard3 5s ease-in-out infinite;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        @keyframes floatCard1 { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(0deg); } }
+        @keyframes floatCard2 { 0%, 100% { transform: translateY(0) rotate(1deg); } 50% { transform: translateY(-8px) rotate(-1deg); } }
+        @keyframes floatCard3 { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-5px) rotate(1deg); } }
+
+        .card-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--primary-light); margin-bottom: 20px; }
+        .card-question { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.35rem; font-weight: 700; line-height: 1.4; margin-bottom: 28px; }
+        .card-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); margin-bottom: 20px; }
+        .card-answer { font-size: 1.05rem; color: var(--text-secondary); line-height: 1.6; }
+        .card-meta { display: flex; align-items: center; gap: 12px; margin-top: 24px; font-size: 0.8rem; color: var(--text-muted); }
+        .card-difficulty { padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 0.7rem; }
+        .diff-mastered { background: rgba(0, 184, 148, 0.15); color: var(--accent-success); }
+        .diff-learning { background: rgba(253, 203, 110, 0.15); color: var(--accent-warm); }
+
+        /* ===================== SECTIONS ===================== */
+        .section { padding: 120px 0; position: relative; }
+
+        .section-label {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 3px;
+            color: var(--primary-light); margin-bottom: 16px;
+            padding: 5px 14px; background: rgba(108, 92, 231, 0.08);
+            border-radius: 6px; border: 1px solid rgba(108, 92, 231, 0.15);
+        }
+
+        .section-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(2rem, 4vw, 3rem); font-weight: 800;
+            line-height: 1.15; margin-bottom: 16px; letter-spacing: -0.02em;
+        }
+
+        .section-subtitle { color: var(--text-secondary); font-size: 1.08rem; max-width: 560px; line-height: 1.7; }
+        .section-header { margin-bottom: 72px; }
+        .section-header.center { text-align: center; }
+        .section-header.center .section-subtitle { margin: 0 auto; }
+
+        /* ===================== FEATURES ===================== */
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+        .feature-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 36px 30px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0; transition: opacity 0.4s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-6px); border-color: var(--border-hover);
+            background: var(--bg-card-hover);
+            box-shadow: 0 24px 56px rgba(0, 0, 0, 0.3), 0 0 32px rgba(108, 92, 231, 0.08);
+        }
+
+        .feature-card:hover::before { opacity: 1; }
+
+        .feature-icon {
+            width: 56px; height: 56px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; margin-bottom: 24px;
+        }
+
+        .icon-purple { background: rgba(108, 92, 231, 0.15); border: 1px solid rgba(108, 92, 231, 0.2); }
+        .icon-teal { background: rgba(0, 206, 201, 0.15); border: 1px solid rgba(0, 206, 201, 0.2); }
+        .icon-amber { background: rgba(253, 203, 110, 0.15); border: 1px solid rgba(253, 203, 110, 0.2); }
+        .icon-green { background: rgba(0, 184, 148, 0.15); border: 1px solid rgba(0, 184, 148, 0.2); }
+        .icon-pink { background: rgba(255, 107, 107, 0.15); border: 1px solid rgba(255, 107, 107, 0.2); }
+        .icon-blue { background: rgba(116, 185, 255, 0.15); border: 1px solid rgba(116, 185, 255, 0.2); }
+
+        .feature-title { font-size: 1.08rem; font-weight: 700; margin-bottom: 10px; }
+        .feature-desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.65; }
+
+        /* ===================== HOW IT WORKS ===================== */
+        .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; position: relative; }
+
+        .steps-grid::before {
+            content: ''; position: absolute; top: 40px; left: 12%; right: 12%; height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent-warm));
+            opacity: 0.25;
+        }
+
+        .step-card { text-align: center; padding: 32px 20px; }
+
+        .step-number {
+            width: 72px; height: 72px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 22px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: 900; margin: 0 auto 24px;
+            box-shadow: 0 0 28px var(--glow); position: relative; z-index: 1;
+        }
+
+        .step-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+        .step-desc { color: var(--text-secondary); font-size: 0.88rem; }
+
+        /* ===================== STUDY MODES ===================== */
+        .modes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+
+        .mode-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 24px; padding: 40px; display: flex; gap: 24px;
+            align-items: flex-start; transition: all 0.4s;
+        }
+
+        .mode-card:hover { transform: translateY(-6px); border-color: var(--border-hover); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+
+        .mode-icon { font-size: 2.5rem; flex-shrink: 0; margin-top: 4px; }
+        .mode-title { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.15rem; margin-bottom: 8px; }
+        .mode-desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.65; }
+
+        /* ===================== CTA ===================== */
+        .cta-section { padding: 80px 0 120px; }
+
+        .cta-card {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.12), rgba(0, 206, 201, 0.06));
+            border: 1px solid rgba(108, 92, 231, 0.2);
+            border-radius: 28px; padding: 80px; text-align: center;
+            position: relative; overflow: hidden;
+        }
+
+        .cta-card::before {
+            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 60%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent);
+        }
+
+        .cta-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 900; margin-bottom: 16px; }
+        .cta-sub { color: var(--text-secondary); margin-bottom: 40px; font-size: 1.1rem; max-width: 500px; margin-left: auto; margin-right: auto; }
+
+        .store-btn {
+            display: inline-flex; align-items: center; gap: 14px;
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: white; padding: 18px 40px; border-radius: 16px;
+            text-decoration: none; transition: all 0.3s; font-size: 1.05rem;
+        }
+
+        .store-btn:hover {
+            background: rgba(108, 92, 231, 0.12); border-color: var(--primary);
+            transform: translateY(-3px); box-shadow: 0 12px 32px rgba(108, 92, 231, 0.25);
+        }
+
+        .store-btn-icon { font-size: 2rem; }
+        .store-btn-text { text-align: left; }
+        .store-btn-sub { font-size: 0.7rem; color: var(--text-muted); display: block; }
+        .store-btn-name { font-size: 1.1rem; font-weight: 700; }
+
+        /* ===================== FOOTER ===================== */
+        footer { border-top: 1px solid var(--border); padding: 40px 0; }
+
+        .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+
+        .footer-left { display: flex; align-items: center; gap: 16px; }
+        .footer-copy { color: var(--text-muted); font-size: 0.85rem; }
+
+        .footer-links { display: flex; gap: 24px; list-style: none; }
+        .footer-links a { color: var(--text-muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+        .footer-links a:hover { color: var(--primary-light); }
+
+        /* ===================== ANIMATIONS ===================== */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ===================== RESPONSIVE ===================== */
+        @media (max-width: 1024px) {
+            .hero-inner { grid-template-columns: 1fr; text-align: center; gap: 60px; }
+            .hero-actions { justify-content: center; }
+            .hero-stats { justify-content: center; }
+            .features-grid { grid-template-columns: 1fr 1fr; }
+            .steps-grid { grid-template-columns: 1fr 1fr; }
+            .steps-grid::before { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: block; }
+            .hero { padding: 120px 0 60px; }
+            .hero-title { font-size: 2.3rem; }
+            .features-grid, .modes-grid { grid-template-columns: 1fr; }
+            .steps-grid { grid-template-columns: 1fr; }
+            .flashcard-demo { width: 280px; height: 380px; }
+            .flashcard { width: 260px; }
+            .cta-card { padding: 48px 24px; }
+            .footer-inner { flex-direction: column; text-align: center; }
+        }
+
+        @media (max-width: 480px) {
+            .hero-actions { flex-direction: column; align-items: center; }
+            .btn-primary, .btn-outline { width: 100%; justify-content: center; }
+            .hero-stats { flex-direction: column; gap: 16px; align-items: center; }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Background -->
+    <div class="bg-gradient"></div>
+    <div class="mesh-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <div class="wrapper">
+        <!-- NAV -->
+        <nav id="main-nav">
+            <div class="container">
+                <div class="nav-inner">
+                    <a href="#" class="logo">
+                        <div class="logo-icon">🧠</div>
+                        <span class="logo-text">FlashMind</span>
+                    </a>
+                    <ul class="nav-links">
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#study-modes">Study Modes</a></li>
+                        <li><a href="https://quangxyz.github.io/flash_mind_policy/" target="_blank">Privacy</a></li>
+                        <li><a href="#download" class="nav-cta">Download Free</a></li>
+                    </ul>
+                    <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+                        <span></span><span></span><span></span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- HERO -->
+        <section class="hero" id="hero">
+            <div class="container">
+                <div class="hero-inner">
+                    <div>
+                        <div class="hero-badge">
+                            <span class="badge-dot"></span>
+                            Spaced Repetition • Free & Offline
+                        </div>
+                        <h1 class="hero-title">
+                            Learn Smarter,<br><span class="gradient-text">Remember Longer</span>
+                        </h1>
+                        <p class="hero-subtitle">
+                            FlashMind uses the proven Spaced Repetition algorithm to help you
+                            memorize anything 3× faster. Create flashcards, scan text, study with
+                            quizzes, and track your progress — all 100% free and offline.
+                        </p>
+                        <div class="hero-actions">
+                            <a href="#download" class="btn-primary">
+                                📲 Download Free
+                            </a>
+                            <a href="#features" class="btn-outline">
+                                ✨ See Features
+                            </a>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="stat-item">
+                                <div class="stat-value">3×</div>
+                                <div class="stat-label">Faster Learning</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">10+</div>
+                                <div class="stat-label">Languages</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">100%</div>
+                                <div class="stat-label">Free & Offline</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hero Visual -->
+                    <div class="hero-visual">
+                        <div class="flashcard-demo">
+                            <div class="flashcard flashcard-3">
+                                <div class="card-label">Deck: IELTS Vocab</div>
+                                <div class="card-question">Sustainable</div>
+                                <div class="card-divider"></div>
+                                <div class="card-answer">Bền vững</div>
+                            </div>
+                            <div class="flashcard flashcard-2">
+                                <div class="card-label">Deck: Biology 101</div>
+                                <div class="card-question">Mitochondria</div>
+                                <div class="card-divider"></div>
+                                <div class="card-answer">The powerhouse of the cell</div>
+                            </div>
+                            <div class="flashcard flashcard-1" id="hero-card">
+                                <div class="card-label">🃏 Flashcard</div>
+                                <div class="card-question" id="card-front">What is the capital of France?</div>
+                                <div class="card-divider"></div>
+                                <div class="card-answer" id="card-back">Paris 🇫🇷</div>
+                                <div class="card-meta">
+                                    <span class="card-difficulty diff-mastered">✓ Mastered</span>
+                                    <span>Next review: 7 days</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURES -->
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-header center reveal">
+                    <div class="section-label">✦ Features</div>
+                    <h2 class="section-title">Everything You Need to <span class="gradient-text">Master Anything</span></h2>
+                    <p class="section-subtitle">
+                        From creating flashcards to tracking your study streak — FlashMind has all the tools to make learning efficient and fun.
+                    </p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-purple">🧠</div>
+                        <h3 class="feature-title">Spaced Repetition</h3>
+                        <p class="feature-desc">SM-2 algorithm schedules reviews at optimal intervals so you spend less time studying and remember more.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-teal">📷</div>
+                        <h3 class="feature-title">OCR Scan to Card</h3>
+                        <p class="feature-desc">Point your camera at any text — books, notes, whiteboards — and instantly create flashcards with OCR technology.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-amber">📥</div>
+                        <h3 class="feature-title">Import CSV</h3>
+                        <p class="feature-desc">Import thousands of cards from CSV files or paste directly. Perfect for migrating existing study sets.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-green">📊</div>
+                        <h3 class="feature-title">Study Analytics</h3>
+                        <p class="feature-desc">Track your progress with detailed stats, weekly charts, heatmaps, and accuracy trends. Stay motivated with streaks.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-pink">🔥</div>
+                        <h3 class="feature-title">Daily Streaks</h3>
+                        <p class="feature-desc">Build a study habit with daily goals and streak tracking. Get confetti celebrations when you hit milestones!</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon icon-blue">🌍</div>
+                        <h3 class="feature-title">Multi-Language</h3>
+                        <p class="feature-desc">Available in 10+ languages. Learn any subject in your native language with full localization support.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HOW IT WORKS -->
+        <section class="section" id="how-it-works">
+            <div class="container">
+                <div class="section-header center reveal">
+                    <div class="section-label">✦ How It Works</div>
+                    <h2 class="section-title">Start Learning in <span class="gradient-text">4 Simple Steps</span></h2>
+                </div>
+                <div class="steps-grid">
+                    <div class="step-card reveal">
+                        <div class="step-number">1</div>
+                        <h3 class="step-title">Create a Deck</h3>
+                        <p class="step-desc">Organize your flashcards into decks by subject, topic, or language.</p>
+                    </div>
+                    <div class="step-card reveal">
+                        <div class="step-number">2</div>
+                        <h3 class="step-title">Add Cards</h3>
+                        <p class="step-desc">Type, scan with camera, import CSV, or paste text to create cards quickly.</p>
+                    </div>
+                    <div class="step-card reveal">
+                        <div class="step-number">3</div>
+                        <h3 class="step-title">Study Smart</h3>
+                        <p class="step-desc">Choose Classic flip, Quiz, or Browse mode. The algorithm handles scheduling.</p>
+                    </div>
+                    <div class="step-card reveal">
+                        <div class="step-number">4</div>
+                        <h3 class="step-title">Track Progress</h3>
+                        <p class="step-desc">Watch your mastery grow with stats, streaks, and review history.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STUDY MODES -->
+        <section class="section" id="study-modes">
+            <div class="container">
+                <div class="section-header center reveal">
+                    <div class="section-label">✦ Study Modes</div>
+                    <h2 class="section-title">Multiple Ways to <span class="gradient-text">Master Your Cards</span></h2>
+                    <p class="section-subtitle">
+                        Choose the study mode that works best for you. Each mode adapts to your learning pace.
+                    </p>
+                </div>
+                <div class="modes-grid">
+                    <div class="mode-card reveal">
+                        <div class="mode-icon">📖</div>
+                        <div>
+                            <h3 class="mode-title">Classic Flip</h3>
+                            <p class="mode-desc">The traditional flashcard experience. Tap to flip, then rate your recall: Forgot, Hard, Good, or Easy. The SM-2 algorithm adjusts the next review interval automatically.</p>
+                        </div>
+                    </div>
+                    <div class="mode-card reveal">
+                        <div class="mode-icon">📝</div>
+                        <div>
+                            <h3 class="mode-title">Quiz Mode</h3>
+                            <p class="mode-desc">Multiple choice questions generated from your cards. Four options per question with instant feedback and accuracy tracking. Great for test prep.</p>
+                        </div>
+                    </div>
+                    <div class="mode-card reveal">
+                        <div class="mode-icon">👀</div>
+                        <div>
+                            <h3 class="mode-title">Browse Mode</h3>
+                            <p class="mode-desc">Swipe through all your cards at your own pace. Perfect for quick review sessions or initial learning before testing yourself.</p>
+                        </div>
+                    </div>
+                    <div class="mode-card reveal">
+                        <div class="mode-icon">🌐</div>
+                        <div>
+                            <h3 class="mode-title">Community Decks</h3>
+                            <p class="mode-desc">Browse and download flashcard decks shared by the community. Find ready-made study sets for popular subjects and exams.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="cta-section" id="download">
+            <div class="container">
+                <div class="cta-card reveal">
+                    <h2 class="cta-title">
+                        Start Learning <span class="gradient-text">Smarter</span> Today
+                    </h2>
+                    <p class="cta-sub">Download FlashMind for free. No sign-up required. Your data stays on your device.</p>
+                    <a href="https://play.google.com/store/apps/details?id=com.kasumi.flash_mind" class="store-btn" target="_blank">
+                        <span class="store-btn-icon">▶️</span>
+                        <div class="store-btn-text">
+                            <span class="store-btn-sub">Download on</span>
+                            <span class="store-btn-name">Google Play</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer>
+            <div class="container">
+                <div class="footer-inner">
+                    <div class="footer-left">
+                        <span style="font-size: 1.2rem;">🧠</span>
+                        <span class="footer-copy">© 2026 FlashMind by KasumiLabs. All rights reserved.</span>
+                    </div>
+                    <ul class="footer-links">
+                        <li><a href="https://quangxyz.github.io/flash_mind_policy/" target="_blank">Privacy Policy</a></li>
+                        <li><a href="mailto:quang.kasumi@gmail.com">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Nav scroll
+        window.addEventListener('scroll', () => {
+            document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 60);
+        });
+
+        // Scroll reveal
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // Mobile menu
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const navLinks = document.querySelector('.nav-links');
+        if (mobileBtn) {
+            mobileBtn.addEventListener('click', () => {
+                const isVisible = navLinks.style.display === 'flex';
+                navLinks.style.display = isVisible ? 'none' : 'flex';
+                if (!isVisible) {
+                    Object.assign(navLinks.style, {
+                        flexDirection: 'column', position: 'absolute', top: '100%',
+                        left: '0', right: '0', background: 'rgba(11, 11, 20, 0.95)',
+                        padding: '24px', borderBottom: '1px solid var(--border)',
+                        backdropFilter: 'blur(24px)'
+                    });
+                }
+            });
+        }
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (window.innerWidth <= 768) navLinks.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
